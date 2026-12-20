@@ -1,0 +1,92 @@
+# Allotropy
+
+> Allotropy is a test engine for the JUnit Platform (JUnit 5) for layout testing of responsive web applications. Tests are written in pure Java against Selenium WebDriver: you define (virtual) devices such as desktop, tablet or phone browsers, register them on a test class, open a view (the page under test) and assign each test method to one or more devices. The companion library Fluent Allotropy provides fluent assertions on layout constraints (relative positions, alignment, sizes, containment, visibility, text, CSS styles).
+
+Key concepts (package `net.amygdalum.allotropy`):
+
+- Allotropy is its own JUnit Platform test engine (`net.amygdalum.allotropy.AllotropyTestEngine`), not a JUnit Jupiter extension. The jar does not register the engine itself: add a file `META-INF/services/org.junit.platform.engine.TestEngine` (e.g. in `src/test/resources`) containing `net.amygdalum.allotropy.AllotropyTestEngine`.
+- A device implements `Device` (`String id()`, `WebDriver open()`, `void close()`; it extends `AutoCloseable`) and needs a public constructor taking the device id (`String`). Typically it configures a browser (e.g. Chrome with mobile emulation for a given screen size).
+- `@RegisterDevice(id = "...", device = ...class)` (repeatable) on the test class registers the devices for the tests of this class.
+- The view is opened by a method annotated with `@View` (e.g. navigating the `WebDriver` to a URL) or by a page-object field annotated with `@ViewURL(url = "...")` (the page object needs a no-arg constructor and is created after navigating to the URL).
+- Each method annotated with `@WithDevice("<id>")` (repeatable) is a test; it runs once per given device. Test methods need no `@Test` annotation.
+- `@Nested` (`net.amygdalum.allotropy.Nested`, not the Jupiter one) groups tests in inner classes.
+- Fields annotated with `@FromContext` are injected, e.g. the `WebDriver` of the current device or `PageObjects`. Fields annotated with Selenium's `@FindBy` are resolved on the current page as `WebElement`, page objects (classes with a constructor taking a `WebElement`) or lists of these.
+- Selector mode: the configuration parameter `allotropy.selectors` (e.g. in `junit-platform.properties`) is `strict` (default: list selectors must match at least one element) or `sound`; the field annotations `@AllowEmpty` / `@RequireExisting` override it.
+- Extensions are registered with `@ExtendWith(...)` on the test class and implement subinterfaces of `Extension` from package `net.amygdalum.allotropy.extensions`, such as `BeforeViewCallback` or `BeforeTestCallback`.
+- Allotropy annotations can be used as meta-annotations to build custom annotations (e.g. a `@WithDesktop` annotation carrying `@WithDevice("desktop")`).
+- Tests are grouped by view and device and can be run from the IDE or from the build system (any JUnit Platform launcher).
+
+Minimal example:
+
+```java
+@RegisterDevice(id = "desktop", device = ExampleDevices.Desktop.class)
+@RegisterDevice(id = "phone", device = ExampleDevices.Phone.class)
+public class FluentExampleTest {
+    @FromContext
+    private WebDriver driver;
+
+    @FindBy(css = ".text")
+    private WebElement text;
+    @FindBy(css = ".image")
+    private WebElement image;
+
+    @View
+    void prepare() {
+        driver.navigate().to("https://www.example.com/textImage.html");
+    }
+
+    @WithDevice("phone")
+    void aboveEachOther() {
+        Expectations.expect(image).below().of(text);
+    }
+
+    @WithDevice("desktop")
+    void nextToEachOther() {
+        Expectations.expect(image).right().of(text);
+    }
+}
+```
+
+Fluent Allotropy (package `net.amygdalum.allotropy.fluent`):
+
+- Expectations start with `Expectations.expect(element)` or `Expectations.expect(elements...)` for `WebElement`s (or own visual elements).
+- Constraints include `above()`, `below()`, `left()`, `right()`, `at()` (with distances like `.between(10).and(20).pixels()`), `alignedHorizontally()`, `alignedVertically()`, `inside()`, `contains()`, `overlaps()`, `front()`, `behind()`, `width()`, `height()`, `isPresent()`, `isAbsent()`, `text()`, `effectiveStyle()`, `count()`, `each(...)`; relational constraints end with `.of(other)`, `.with(other)` (overlaps) or `.items(...)` (contains).
+
+Requirements and limitations:
+
+- Java 17+.
+- Allotropy 0.0.7 depends on `junit-platform-engine` and `junit-platform-commons` (1.12.x) and on `selenium-java` (4.x); Fluent Allotropy depends on `selenium-java` and `assertj-core`. A browser and its WebDriver must be available (the examples use Chrome, e.g. set up with WebDriverManager).
+- Allotropy is at an early version (0.0.x); the API may change.
+
+## Documentation
+
+- [Overview and examples](https://allotropy.amygdalum.net/): introduction, writing a test step by step, asserting layout constraints with Fluent Allotropy
+- [Download and Maven coordinates](https://allotropy.amygdalum.net/download.html): jar downloads and Maven dependencies for Allotropy and Fluent Allotropy
+- [README](https://github.com/almondtools/allotropy/blob/master/README.md): feature list and comparison with Galen
+- [Examples](https://github.com/almondtools/allotropy/tree/master/src/examples/java/net/amygdalum/allotropy/examples): example tests with devices, page objects, nested tests, custom annotations, selector modes and extensions
+- [Fluent Allotropy](https://github.com/almondtools/fluent-allotropy): source code and README of the assertion library
+- [Fluent Allotropy reference](https://github.com/almondtools/fluent-allotropy/blob/master/doc/reference.md): all layout expectations with examples and illustrations
+- [Example project](https://github.com/almondtools/allotropy-example): a Gradle project testing a real web site with Allotropy and Fluent Allotropy
+
+## Maven
+
+```xml
+<dependency>
+    <groupId>net.amygdalum</groupId>
+    <artifactId>allotropy</artifactId>
+    <version>0.0.7</version>
+    <scope>test</scope>
+</dependency>
+<dependency>
+    <groupId>net.amygdalum</groupId>
+    <artifactId>fluent-allotropy</artifactId>
+    <version>0.0.6</version>
+    <scope>test</scope>
+</dependency>
+```
+
+## Optional
+
+- [License](https://allotropy.amygdalum.net/license.html): GNU Lesser General Public License (Version 3)
+- [Source code](https://github.com/almondtools/allotropy)
+- [Sitemap](https://allotropy.amygdalum.net/sitemap.xml)

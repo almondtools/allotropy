@@ -3,6 +3,7 @@
                 <head>
                   <meta charset="utf-8"/>
               <meta name="viewport" content="width=device-width, user-scalable=yes"/>
+              <link rel="alternate" type="text/plain" title="llms.txt" href="/llms.txt"/>
               <meta name="google-site-verification" content="zi2eDd9lPMxUKII5BagZe7uZLJdM-xwB3MYmn7At8m4"/>
               <meta name="google-site-verification" content="1tr9mxi3jNPA21quNokfjk011xmqU4KEYwxceZ4nPQg"/>
               <meta name="msvalidate.01" content="126AC9C6E2D2542FF635FD81D91FBF19"/>
@@ -10,46 +11,58 @@
               <link rel="stylesheet" href="custom.css"/>
               <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css"/>
                   <title>Allotropy - Responsive Layout Testing with Pure Java</title>
-      <meta name="description" content="Allotropy is a junit5 test engine designed for layout testing responsive web applications."/>
-      <meta name="keywords" content="layout testing,pure Java,devices,responsive,IDE support"/>
-      <link rel="canonical" href="http://allotropy.amygdalum.net"/>
+      <meta name="description" content="Allotropy is a JUnit 5 test engine designed for layout testing of responsive web applications."/>
+      <meta name="keywords" content="layout testing,responsive web design,JUnit 5,Selenium,pure Java,devices,IDE support"/>
+      <link rel="canonical" href="https://allotropy.amygdalum.net/"/>
   </head>
             <body>
                     <header>
                               <nav class="navbar navbar-dark bg-dark navbar-expand-sm" role="navigation">
     <div class="container-fluid">            <div class="navbar-header">        <button type="button" class="navbar-toggler" data-toggle="collapse" data-target=".navbar-collapse">            <span class="navbar-toggler-icon"></span></button>
-        <a href="download.html" class="navbar-brand">Allotropy</a></div>
+        <a href="index.html" class="navbar-brand">Allotropy</a></div>
             <div class="collapse navbar-collapse"><ul class="navbar-nav">        <li class="nav-item active"><a class="nav-link" href="index.html">Home</a></li>
         <li class="nav-item"><a class="nav-link" href="download.html">Get it!</a></li>
         <li class="nav-item"><a class="nav-link" href="license.html">License</a></li></ul></div></div>
   </nav>
                       <div class="jumbotron"><div class="container">        <h1>Allotropy</h1>
-        <p>Allotropy is a junit5 test engine designed for layout testing responsive web applications.</p>
+        <p>Allotropy is a JUnit 5 test engine designed for layout testing of responsive web applications.</p>
         <p><a href="download.html" class="btn btn-primary">Get Allotropy</a> <a href="https://github.com/almondtools/allotropy" class="btn btn-light">Github</a></p></div></div>
   </header>
               <main>
     <div class="container">              <section class="page-section">
-            <p>            Allotropy is a JUnit 5 Test Engine for Layout Testing
+            <p>            Allotropy is a JUnit 5 test engine for layout testing of responsive web applications
             <ul>                <li>define your (virtual) devices or screen sizes</li>
-                <li>write your tests</li>
-                <li>assign the tests to your devices</li>
-                <li>run single tests, run all tests, run tests grouped by device or custom group with IDE support</li>
-                <li>with engine extensions</li>
-                <li>with rich annotation support</li></ul></p>
+                <li>set up the view by URL or with custom code using the Selenium API</li>
+                <li>write your tests in pure Java, with any assertion library</li>
+                <li>assign each test to one or multiple devices using annotations</li>
+                <li>group tests flexibly with nested inner classes</li>
+                <li>run single tests, run all tests, run tests grouped by view and device - from your IDE or your build system</li>
+                <li>write your own engine extensions, e.g. to prepare your browser or to provide test data</li>
+                <li>use your own custom annotations to avoid duplicated setups</li>
+                <li>assert layout constraints with the fluent assertion library Fluent Allotropy</li></ul></p>
   </section>
               <section class="page-section">
                 <div class="row">        <div class="order-1 col-lg-8">            <h2>Writing a Test with Allotropy</h2>
-<h3>1. Start with the basic test class</h3>
+<h3>1. Register the test engine</h3>
+<p>Allotropy is a test engine for the JUnit Platform. Add <code>allotropy</code> to your test dependencies (see <a href="download.html">Download</a>) and register the engine in <code>src/test/resources/META-INF/services/org.junit.platform.engine.TestEngine</code>:</p>
+<pre><code>net.amygdalum.allotropy.AllotropyTestEngine
+</code></pre>
+<h3>2. Start with the basic test class</h3>
 <p><code>BasicExampleTest.java</code></p>
 <pre><code>public class BasicExampleTest {
   @FromContext
   private WebDriver driver;
 }
 </code></pre>
-<h3>2. Define the devices the test should run against</h3>
+<p>Fields annotated with <code>@FromContext</code> are injected by Allotropy, e.g. the <code>WebDriver</code> of the current device.</p>
+<h3>3. Define the devices the test should run against</h3>
+<p>A device implements <code>Device</code> (<code>id()</code>, <code>open()</code> returning a <code>WebDriver</code>, and <code>close()</code>) and has a public constructor taking the device id.</p>
 <p><code>ExampleDevices.java</code></p>
 <pre><code>public class ExampleDevices {
   public static class Desktop implements Device {
+    public Desktop(String id) {
+      ...
+    }
     ...
   }
 
@@ -62,7 +75,7 @@
   }
 }
 </code></pre>
-<h3>3. Register the devices you want to test on</h3>
+<h3>4. Register the devices you want to test on</h3>
 <p><code>BasicExampleTest.java</code></p>
 <pre><code>@RegisterDevice(id = &quot;desktop&quot;, device = ExampleDevices.Desktop.class)
 @RegisterDevice(id = &quot;tablet&quot;, device = ExampleDevices.Tablet.class)
@@ -72,7 +85,8 @@ public class BasicExampleTest {
   private WebDriver driver;
 }
 </code></pre>
-<h3>4. Add the page items you want to interact with</h3>
+<h3>5. Open the view and add the page items you want to interact with</h3>
+<p>The method annotated with <code>@View</code> opens the page under test. Fields annotated with <code>@FindBy</code> are resolved on the current page (as <code>WebElement</code>, page object or list of these).</p>
 <p><code>BasicExampleTest.java</code></p>
 <pre><code>@RegisterDevice(id = &quot;desktop&quot;, device = ExampleDevices.Desktop.class)
 @RegisterDevice(id = &quot;tablet&quot;, device = ExampleDevices.Tablet.class)
@@ -83,18 +97,30 @@ public class BasicExampleTest {
 
   @FindBy(css = &quot;.headline&quot;)
   private WebElement headline;
+
+  @View
+  void prepare() {
+    driver.navigate().to(&quot;https://www.example.com/&quot;);
+  }
 }
 </code></pre>
-<h3>5. Write your first test for a subset of your devices</h3>
-<p><code>FluentExampleTest.java</code></p>
+<h3>6. Write your first tests for a subset of your devices</h3>
+<p>Each method annotated with <code>@WithDevice</code> is a test, executed once for each of the given devices.</p>
+<p><code>BasicExampleTest.java</code></p>
 <pre><code>@RegisterDevice(id = &quot;desktop&quot;, device = ExampleDevices.Desktop.class)
-@RegisterDevice(id = &quot;mobile&quot;, device = ExampleDevices.Mobile.class)
+@RegisterDevice(id = &quot;tablet&quot;, device = ExampleDevices.Tablet.class)
+@RegisterDevice(id = &quot;phone&quot;, device = ExampleDevices.Phone.class)
 public class BasicExampleTest {
   @FromContext
   private WebDriver driver;
 
   @FindBy(css = &quot;.headline&quot;)
   private WebElement headline;
+
+  @View
+  void prepare() {
+    driver.navigate().to(&quot;https://www.example.com/&quot;);
+  }
 
   @WithDevice(&quot;tablet&quot;)
   @WithDevice(&quot;phone&quot;)
@@ -108,16 +134,17 @@ public class BasicExampleTest {
   }
 }
 </code></pre>
+<p>Tests can be grouped with <code>@Nested</code> inner classes, and the device annotations can be combined into your own custom annotations.</p>
 <h2>Asserting Layout Constraints with Fluent Allotropy</h2>
 <h3>1. Write the Base Test</h3>
-<p>Consider two parts, text and image</p>
+<p>Consider two parts, text and image, which should be</p>
 <ul>
-<li>to be aligned next to each other on large screen width</li>
-<li>to be aligned above each other on small screen width</li>
+<li>aligned next to each other on a large screen width</li>
+<li>aligned above each other on a small screen width</li>
 </ul>
-<p><code>BasicExampleTest.java</code></p>
-<pre><code>@RegisterDevice(id = &quot;desktop&quot;, device = ExampleDevices.ChromeDesktop.class)
-@RegisterDevice(id = &quot;mobile&quot;, device = ExampleDevices.ChromePhone.class)
+<p><code>FluentExampleTest.java</code></p>
+<pre><code>@RegisterDevice(id = &quot;desktop&quot;, device = ExampleDevices.Desktop.class)
+@RegisterDevice(id = &quot;mobile&quot;, device = ExampleDevices.Phone.class)
 public class FluentExampleTest {
   @FindBy(css = &quot;.text&quot;)
   private WebElement text;
@@ -126,12 +153,10 @@ public class FluentExampleTest {
 
   @FromContext
   private WebDriver driver;
-  @FromContext
-  private Server server;
 
   @View
   void prepare() {
-    driver.navigate().to(server.url(&quot;/textImage.html&quot;));
+    driver.navigate().to(&quot;https://www.example.com/textImage.html&quot;);
   }
 
   @WithDevice(&quot;mobile&quot;)
@@ -146,7 +171,7 @@ public class FluentExampleTest {
 }
 </code></pre>
 <h3>2. Fill in the proper expectations</h3>
-<p><code>BasicExampleTest.java</code></p>
+<p><code>FluentExampleTest.java</code></p>
 <pre><code>...
   @WithDevice(&quot;mobile&quot;)
   void aboveEachOther() {
@@ -159,13 +184,21 @@ public class FluentExampleTest {
   }
 ...
 </code></pre>
+<p>Fluent Allotropy provides further expectations on distances, alignment, containment, overlapping, layering, sizes, text, CSS styles, visibility and counts (see the <a href="https://github.com/almondtools/fluent-allotropy/blob/master/doc/reference.md">reference</a>).</p>
 </div></div>
   </section>
-            
+              <section class="page-section">
+            <h2>More about Allotropy</h2>
+        <p>            Find more information and examples here:
+            <ul>                <li>the <a href="https://github.com/almondtools/allotropy/blob/master/README.md">README of Allotropy</a> with a comparison to Galen</li>
+                <li>the <a href="https://github.com/almondtools/allotropy/tree/master/src/examples/java/net/amygdalum/allotropy/examples">examples of Allotropy</a> (devices, page objects, nested tests, custom annotations, extensions)</li>
+                <li>the <a href="https://github.com/almondtools/fluent-allotropy">Fluent Allotropy repository</a> and its <a href="https://github.com/almondtools/fluent-allotropy/blob/master/doc/reference.md">reference of layout expectations</a></li>
+                <li>the <a href="https://github.com/almondtools/allotropy-example">example project</a> testing a real web site with Allotropy and Fluent Allotropy</li></ul></p>
+  </section>
               <section class="page-section">
             <div class="row">            <div class="order-2 col-lg-4">            </div>
             <div class="order-1 col-lg-8">                <h2>Authors</h2>
-                <p><a href="http://www.amygdalum.net">Stefan Mandel</a></p></div></div>
+                <p><a href="https://www.amygdalum.net">Stefan Mandel</a></p></div></div>
   </section></div>
   </main>
               <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
